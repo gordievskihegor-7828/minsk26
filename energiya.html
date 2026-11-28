@@ -1,0 +1,432 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Энергия">
+<meta name="theme-color" content="#1a1a1a">
+<title>Энергия — спорт ↔ игры</title>
+<style>
+  :root {
+    --bg: #141414;
+    --bg2: #1e2220;
+    --fg: #f0f0f0;
+    --muted: #8a8a8a;
+    --btn: #2c2c2c;
+    --btn-border: #444;
+    --btn-active: #3a3a3a;
+    --earn: #3d5a3d;
+    --earn-border: #5a7a5a;
+    --spend: #5a3d3d;
+    --spend-border: #7a5a5a;
+    --toast-bg: #2a2a2a;
+    --danger: #c07070;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background:
+      radial-gradient(120% 80% at 50% 0%, var(--bg2) 0%, var(--bg) 55%),
+      var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(24px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  }
+
+  .balance-wrap {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .balance-label {
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .balance {
+    font-size: clamp(64px, 18vw, 96px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .balance.pulse {
+    animation: bal-pulse 0.28s ease;
+  }
+
+  @keyframes bal-pulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  .balance .bolt {
+    font-size: 0.55em;
+    vertical-align: 0.15em;
+    margin-left: 4px;
+    opacity: 0.85;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .row > * { flex: 1; }
+
+  button {
+    appearance: none;
+    border: 1.5px solid var(--btn-border);
+    background: var(--btn);
+    color: var(--fg);
+    font: inherit;
+    font-size: 22px;
+    font-weight: 600;
+    border-radius: 14px;
+    min-height: 64px;
+    padding: 14px 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:active { background: var(--btn-active); }
+
+  .earn {
+    background: var(--earn);
+    border-color: var(--earn-border);
+  }
+
+  .earn:active { filter: brightness(1.12); background: var(--earn); }
+
+  .spend {
+    background: var(--spend);
+    border-color: var(--spend-border);
+    font-size: 20px;
+    min-height: 60px;
+  }
+
+  .spend:active { filter: brightness(1.12); background: var(--spend); }
+
+  .meta {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 36px;
+  }
+
+  .meta button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+
+  .meta button:active { color: var(--fg); background: var(--btn); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(28px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(12px);
+    background: var(--toast-bg);
+    color: var(--fg);
+    border: 1px solid var(--btn-border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 15px;
+    max-width: calc(100% - 40px);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 10;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.warn { color: var(--danger); border-color: #5a4040; }
+
+  #import-file { display: none; }
+</style>
+</head>
+<body>
+  <div class="balance-wrap">
+    <div class="balance-label">энергия</div>
+    <div class="balance" id="balance" aria-live="polite">0<span class="bolt">⚡</span></div>
+  </div>
+
+  <div class="actions">
+    <div class="row" id="earn-row"></div>
+    <button type="button" class="spend" id="btn-spend">− сессия</button>
+  </div>
+
+  <div class="meta">
+    <button type="button" id="btn-export">Экспорт</button>
+    <button type="button" id="btn-import">Импорт</button>
+  </div>
+
+  <input type="file" id="import-file" accept="application/json,.json">
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ——— Константы (меняй вручную при прогрессии) ———
+  // Базовая энергия раз в календарные сутки (~30 мин игры)
+  var DAILY_UBI = 1;
+  // Стоимость одной игровой сессии (обычно = DAILY_UBI)
+  var SESSION_COST = 1;
+  // Кнопки заработка: короткая / норма / жёсткая тренировка
+  var EARN_BUTTONS = [1, 3, 5];
+  // Ключ localStorage (не меняй без миграции)
+  var STORAGE_KEY = "energy-v1";
+
+  // ——— Состояние ———
+  var state = {
+    balance: 0,
+    lastUbiDate: null, // "YYYY-MM-DD" в локальном календаре
+    log: []
+  };
+
+  var toastTimer = null;
+
+  function todayLocal() {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (typeof data.balance === "number" && isFinite(data.balance)) {
+        state.balance = Math.max(0, Math.floor(data.balance));
+      }
+      if (typeof data.lastUbiDate === "string") {
+        state.lastUbiDate = data.lastUbiDate;
+      }
+      if (Array.isArray(data.log)) {
+        state.log = data.log;
+      }
+    } catch (e) {
+      // повреждённые данные — стартуем с нуля
+      state = { balance: 0, lastUbiDate: null, log: [] };
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        balance: state.balance,
+        lastUbiDate: state.lastUbiDate,
+        log: state.log
+      }));
+    } catch (e) {
+      showToast("Не удалось сохранить", true);
+    }
+  }
+
+  function appendLog(type, delta) {
+    state.log.push({
+      t: new Date().toISOString(),
+      type: type,
+      delta: delta,
+      balanceAfter: state.balance
+    });
+  }
+
+  function render(animate) {
+    var el = document.getElementById("balance");
+    el.innerHTML = String(state.balance) + '<span class="bolt">⚡</span>';
+    if (animate) {
+      el.classList.remove("pulse");
+      void el.offsetWidth;
+      el.classList.add("pulse");
+    }
+  }
+
+  function showToast(msg, warn) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.toggle("warn", !!warn);
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove("show");
+    }, 2200);
+  }
+
+  function applyUbi() {
+    var today = todayLocal();
+    if (state.lastUbiDate === today) return false;
+    state.balance += DAILY_UBI;
+    state.lastUbiDate = today;
+    appendLog("ubi", DAILY_UBI);
+    save();
+    return true;
+  }
+
+  function earn(amount) {
+    state.balance += amount;
+    appendLog("earn", amount);
+    save();
+    render(true);
+  }
+
+  function spend() {
+    if (state.balance < SESSION_COST) {
+      showToast("Не хватает энергии (нужно " + SESSION_COST + "⚡)", true);
+      return;
+    }
+    state.balance -= SESSION_COST;
+    appendLog("spend", -SESSION_COST);
+    save();
+    render(true);
+  }
+
+  function exportJson() {
+    var payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      meta: {
+        DAILY_UBI: DAILY_UBI,
+        SESSION_COST: SESSION_COST,
+        EARN_BUTTONS: EARN_BUTTONS.slice()
+      },
+      balance: state.balance,
+      lastUbiDate: state.lastUbiDate,
+      log: state.log
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json"
+    });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "energy-" + todayLocal() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showToast("Экспорт скачан");
+  }
+
+  function importJson(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result));
+        if (typeof data.balance !== "number" || !isFinite(data.balance)) {
+          throw new Error("нет balance");
+        }
+        if (!confirm(
+          "Заменить текущие данные?\nБаланс станет: " +
+          Math.floor(data.balance) + "⚡"
+        )) {
+          return;
+        }
+        state.balance = Math.max(0, Math.floor(data.balance));
+        state.lastUbiDate =
+          typeof data.lastUbiDate === "string" ? data.lastUbiDate : null;
+        state.log = Array.isArray(data.log) ? data.log : [];
+        save();
+        render();
+        showToast("Импорт готов");
+      } catch (e) {
+        showToast("Неверный JSON", true);
+      }
+    };
+    reader.onerror = function () {
+      showToast("Не удалось прочитать файл", true);
+    };
+    reader.readAsText(file);
+  }
+
+  // ——— UI ———
+  var earnRow = document.getElementById("earn-row");
+  EARN_BUTTONS.forEach(function (n) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "earn";
+    btn.textContent = "+" + n;
+    btn.addEventListener("click", function () { earn(n); });
+    earnRow.appendChild(btn);
+  });
+
+  document.getElementById("btn-spend").addEventListener("click", spend);
+  document.getElementById("btn-export").addEventListener("click", exportJson);
+
+  var fileInput = document.getElementById("import-file");
+  document.getElementById("btn-import").addEventListener("click", function () {
+    fileInput.value = "";
+    fileInput.click();
+  });
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files && fileInput.files[0]) {
+      importJson(fileInput.files[0]);
+    }
+  });
+
+  // ——— Старт ———
+  load();
+  var gotUbi = applyUbi();
+  render();
+  if (gotUbi) {
+    showToast("Дневная база +" + DAILY_UBI + "⚡");
+  }
+
+  // При возврате из фона / смене суток в PWA
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      if (applyUbi()) {
+        render(true);
+        showToast("Дневная база +" + DAILY_UBI + "⚡");
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

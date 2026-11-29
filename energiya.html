@@ -143,8 +143,7 @@
     margin-top: 36px;
   }
 
-  .meta button,
-  .meta-link {
+  .meta button {
     background: transparent;
     border: none;
     color: var(--muted);
@@ -153,14 +152,9 @@
     min-height: 44px;
     padding: 8px 12px;
     border-radius: 8px;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    font-family: inherit;
   }
 
-  .meta button:active,
-  .meta-link:active { color: var(--fg); background: var(--btn); }
+  .meta button:active { color: var(--fg); background: var(--btn); }
 
   .toast {
     position: fixed;
@@ -203,7 +197,6 @@
   </div>
 
   <div class="meta">
-    <a class="meta-link" href="pravila.html">Правила</a>
     <button type="button" id="btn-export">Экспорт</button>
     <button type="button" id="btn-import">Импорт</button>
   </div>
@@ -216,12 +209,11 @@
   "use strict";
 
   // ——— Константы (меняй вручную при прогрессии) ———
-  // Смысл начислений — в pravila.html (зарядка, пешком, фикс. усилия)
   // Базовая энергия раз в календарные сутки (~30 мин игры)
   var DAILY_UBI = 1;
   // Стоимость одной игровой сессии (обычно = DAILY_UBI)
   var SESSION_COST = 1;
-  // Кнопки: пачка единиц из правил (+1 / сразу +3 / +5)
+  // Кнопки заработка: короткая / норма / жёсткая тренировка
   var EARN_BUTTONS = [1, 3, 5];
   // Ключ localStorage (не меняй без миграции)
   var STORAGE_KEY = "energy-v1";
